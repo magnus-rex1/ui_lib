@@ -20,7 +20,6 @@ fn int main() @winmain
 	gfx::set_current_opengl_window(win);
 	win.set_opengl_swap_interval(1);
 
-
 	gl::init((gl::GLLoadFn)&gfx::get_opengl_proc);
 
 	renderer::init_renderer(win.bounds.width, win.bounds.height);
@@ -37,7 +36,9 @@ fn int main() @winmain
 				case WINDOW_RESIZED:
 					GfxRect viewportBounds = win.bounds;
 					GfxPoint size = win.get_size_in_pixels();
+					// GfxPoint size = win.get_size();
 					renderer::set_viewport({0, 0, size.x, size.y});
+					// io::printfn("window size: %s", win.size);
 					// renderer::set_viewport(viewportBounds.v);
 					break;
 				default: break;
@@ -46,8 +47,8 @@ fn int main() @winmain
 
 		renderer::begin_frame();
 
-		renderer::draw_rect(300, 40, 300, 30);
-		renderer::draw_rect(300, 100, 300, 30);
+		renderer::draw_rect(10, 10, 300, 30);
+		renderer::draw_rect(300, 100, 30, 30);
 
 		renderer::end_frame();
 

@@ -55,5 +55,7 @@ fn void draw_rect(int x, int y, int w, int h)
 fn void end_frame()
 {
     backend::end_frame();
+
+    renderState.vbuffer.clear();
 }
 
