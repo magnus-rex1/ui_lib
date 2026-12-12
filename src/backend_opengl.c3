@@ -12,9 +12,10 @@ const String SHADER_PREFIX @feat(!EMSCRIPTEN) = "#version 330 core\n";
 const ZString VERTEX_SHADER = 
 SHADER_PREFIX+++ `
 layout (location = 0) in vec3 pos;
-uniform mat4 mvp;
+uniform mat4 proj;
+uniform mat4 model;
 void main() {
-    gl_Position = vec4(pos, 1.0f);
+    gl_Position = proj * model * vec4(pos, 1.0f);
 }
 `;
 
@@ -25,6 +26,14 @@ void main() {
     FragColor = vec4(0.0f, 1.0f, 1.0f, 1.0f);
 }
 `;
+
+fn void print_version()
+{
+	char* version = gl::getString(GL_VERSION);
+	if (version) {
+		io::printfn("Opengl Version: %s", (ZString)version);
+	}
+}
 
 fn void init_opengl()
 {
@@ -37,9 +46,9 @@ fn void begin_frame()
 
     shader = load_shader_from_memory(VERTEX_SHADER, FRAGMENT_SHADER);
 
-    
 	gl::clearColor(1.0f, 0.1f, 0.5f, 1.0f);
 	gl::clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	gl::viewport(0, 0, renderer::renderState.width, renderer::renderState.height);
 }
 
 fn void push_vertices(List{Vertex} verts)
@@ -60,9 +69,27 @@ fn void end_frame()
     gl::enableVertexAttribArray(0);
     gl::vertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, (int)(9 * float::size), (void*)0);
     
+    // Mat4 proj_mat = orthographic_rh(0.0f, 1024.0f, 800.0f, 0.0f, -1.0f, 1.0f);
+    int[<4>] vb = renderer::renderState.viewport_bounds;
+    Mat4 proj_mat = matrix::ortho(0.0f, 1024.0f, 800.0f, 0.0f, -1.0f, 1.0f);
+    gl::viewport(vb[0], vb[1], vb[2], vb[3]);
+    // Mat4 proj_mat = matrix::ortho(0.0f, vb[2], vb[3], 0.0f, -1.0f, 1.0f);
+    Mat4 model_mat = matrix::IDENTITY4;
+    
+    GLint proj_loc = gl::getUniformLocation(shader.id, "proj");
+    GLint model_loc = gl::getUniformLocation(shader.id, "model");
+
+    gl::uniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_mat.m[..]);
+    gl::uniformMatrix4fv(model_loc, 1, GL_FALSE, model_mat.m[..]);
+    
     gl::drawArrays(GL_TRIANGLES, 0, vertex_count);
     
     renderer::renderState.vbuffer.clear();
+}
+
+fn void viewport(int x, int y, int w, int h)
+{
+    gl::viewport(x, y, w, h);
 }
 
 struct Shader {
@@ -141,4 +168,21 @@ fn Shader load_shader_from_memory(ZString vs_src, ZString fs_src)
 	gl::deleteShader(fs);
 
 	return { .id = prog };
+}
+
+fn Mat4 orthographic_rh(float left, float right, float bottom, float top, float near, float far)
+{
+    Mat4 result = {};
+
+    result.m00 = 2.0f / (right - left);
+    result.m11 = 2.0f / (top - bottom);
+    result.m22 = 2.0f / (near - far);
+
+    result.m30 = (left + right) / (left - right);
+    result.m31 = (bottom + top) / (bottom - top);
+    result.m32 = (near + far) / (near - far);
+
+    result.m33 = 1.0f;
+
+    return result;
 }

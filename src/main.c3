@@ -4,31 +4,26 @@ import std::gfx, std::time;
 import opengl::gl;
 import renderer;
 
-fn void print_version()
-{
-	char* version = gl::getString(GL_VERSION);
-	if (version) {
-		io::printfn("Opengl Version: %s", (ZString)version);
-	}
-}
-
 fn int main() @winmain
 {
+	const int WINDOW_WIDTH = 1024;
+	const int WINDOW_HEIGHT = 800;
+	
 	GfxInitOption opts = { .init_opengl };
 	gfx::init("OGL RENDERER", opts)!!;
 	defer gfx::finalize();
 
 	GfxWindowFlags wflags = { .center, .focus, .open_gl };
-	GfxWindow* win = gfx::create_window("change title!", 200, 200, 900, 600, wflags)!!;
+	GfxWindow* win = gfx::create_window("change title!", 200, 200, WINDOW_WIDTH, WINDOW_HEIGHT, wflags)!!;
 	defer win.destroy();
 
 	gfx::set_current_opengl_window(win);
 	win.set_opengl_swap_interval(1);
 
+
 	gl::init((gl::GLLoadFn)&gfx::get_opengl_proc);
 
-	print_version();
-	renderer::init_renderer();
+	renderer::init_renderer(win.bounds.width, win.bounds.height);
 	
 	bool quit = false;
 	while (!quit) {
@@ -38,13 +33,21 @@ fn int main() @winmain
 				case KEY_PRESSED:
 					if (e.key.value == ESCAPE) quit = true;
 					if (e.key.value == F) win.set_fullscreen(!win.is_fullscreen());
+				case WINDOW_FOCUS_IN:
+				case WINDOW_RESIZED:
+					GfxRect viewportBounds = win.bounds;
+					GfxPoint size = win.get_size_in_pixels();
+					renderer::set_viewport({0, 0, size.x, size.y});
+					// renderer::set_viewport(viewportBounds.v);
+					break;
 				default: break;
 			}
 		}
 
 		renderer::begin_frame();
 
-		renderer::draw_rect(0, 0, 0, 0);
+		renderer::draw_rect(300, 40, 300, 30);
+		renderer::draw_rect(300, 100, 300, 30);
 
 		renderer::end_frame();
 

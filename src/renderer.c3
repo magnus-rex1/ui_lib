@@ -14,14 +14,26 @@ struct Vertex {
 }
 
 struct RenderState {
+    int width;
+    int height;
     List{Vertex} vbuffer;
+    int[<4>] viewport_bounds;
 }
 
 RenderState renderState;
 
-fn void init_renderer()
+fn void init_renderer(int width, int height)
 {
+    backend::print_version();
     
+    renderState.width = width;
+    renderState.height = height;
+}
+
+fn void set_viewport(int[<4>] bounds)
+{
+    backend::viewport(bounds[0], bounds[1], bounds[2], bounds[3]);
+    renderState.viewport_bounds = bounds;
 }
 
 fn void begin_frame()
@@ -31,13 +43,13 @@ fn void begin_frame()
 
 fn void draw_rect(int x, int y, int w, int h)
 {
-	renderState.vbuffer.push({{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
-	renderState.vbuffer.push({{ 0.5f, -0.5f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
-	renderState.vbuffer.push({{ 0.0f,  0.5f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ x, y, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ (float)(x + w), y, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ (float)(x + w),  (float)(y - h), 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 	
-	renderState.vbuffer.push({{ 0.0f,  0.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
-	renderState.vbuffer.push({{ 1.0f,  0.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
-	renderState.vbuffer.push({{ 0.5f,  1.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ x,  y, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ (float)(x + w),  (float)(y - h), 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+	renderState.vbuffer.push({{ x,  (float)(y - h), 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 }
 
 fn void end_frame()
